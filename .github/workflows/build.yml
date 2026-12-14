@@ -1,0 +1,42 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: unzip -q Catflix-tv.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+          cache-dependency-path: |
+            Catflix-main/**/*.gradle*
+            Catflix-main/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Build debug APK
+        working-directory: Catflix-main
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tv-build${{ github.run_number }}
+          name: CatFlix TV (build ${{ github.run_number }})
+          files: Catflix-main/app/build/outputs/apk/debug/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
